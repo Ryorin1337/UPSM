@@ -1,0 +1,43 @@
+# Build & IDE artifacts (.NET / WinUI 3 / Visual Studio)
+bin/
+obj/
+Generated Files/
+AppPackages/
+BundleArtifacts/
+TestResults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.log
+*.tmp
+*.nupkg
+*.snupkg
+.vs/
+.vscode/
+.idea/
+
+# OS & editor clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.swo
+
+# Game assets, saves, databases & user privacy
+*.apk
+*.save
+save.xml
+*playerprefs*.xml
+*.playerprefs.xml
+decrypted_save.json
+phigros_data.json
+credentials.json
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+backups/
+*.bak

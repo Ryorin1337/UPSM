@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Grid
+    x:Class="UPSM.App.Views.Controls.ImportWizardOverlay"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Background="#66000000">
+
+    <Border Width="480"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            CornerRadius="8"
+            BorderThickness="1"
+            BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}"
+            Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+            Translation="0,0,32">
+        <Border.Shadow>
+            <ThemeShadow />
+        </Border.Shadow>
+
+        <StackPanel>
+            <StackPanel Padding="24,22,24,18" Spacing="14">
+                <TextBlock Text="导入 Phigros 曲库" FontSize="20" FontWeight="SemiBold" />
+
+                <!-- Step Indicators -->
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <TextBlock x:Name="Step1Label" Text="1 获取安装包" FontSize="12" FontWeight="SemiBold" />
+                    <TextBlock x:Name="Step2Label" Text="2 选择文件" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <TextBlock x:Name="Step3Label" Text="3 导入曲库" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <!-- Step 1 -->
+                <StackPanel x:Name="Step1Panel" Spacing="10">
+                    <TextBlock Text="请先导入 Phigros 安装包（APK）以获取曲名、定数、曲绘和头像。"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="安装包仅在导入时读取，导入完成后可随时删除原文件。"
+                               TextWrapping="Wrap"
+                               FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <!-- Step 2 (Drag & Drop + File Picker ONLY) -->
+                <StackPanel x:Name="Step2Panel" Spacing="10" Visibility="Collapsed">
+                    <InfoBar x:Name="Step2ErrorBar"
+                             Severity="Warning"
+                             IsOpen="False"
+                             IsClosable="False" />
+
+                    <Border x:Name="DropZone"
+                            AllowDrop="True"
+                            DragOver="DropZone_DragOver"
+                            Drop="DropZone_Drop"
+                            Tapped="DropZone_Tapped"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="2"
+                            CornerRadius="8"
+                            Padding="24,32">
+                        <StackPanel Spacing="6" HorizontalAlignment="Center">
+                            <FontIcon Glyph="&#xE896;" FontSize="28" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <TextBlock Text="把 .apk 文件拖到这里，或点击选择文件"
+                                       HorizontalAlignment="Center"
+                                       FontWeight="SemiBold" />
+                            <TextBlock Text="支持直接拖放到窗口内，导入后不保留原文件"
+                                       HorizontalAlignment="Center"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Step 3 -->
+                <StackPanel x:Name="Step3Panel" Spacing="10" Visibility="Collapsed">
+                    <ProgressBar x:Name="ImportProgressBar" Minimum="0" Maximum="100" Value="0" />
+                    <TextBlock x:Name="ProgressStageText" Text="准备校验安装包…" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ProgressDetailText"
+                               Text=""
+                               FontSize="12"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                    <InfoBar x:Name="Step3ErrorBar" Severity="Error" IsOpen="False" IsClosable="False" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Fluent 2 Footer -->
+            <Border Background="{ThemeResource LayerFillColorAltBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0"
+                    CornerRadius="0,0,8,8"
+                    Padding="24,16">
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button x:Name="PrimaryBtn"
+                            Content="我已经有 APK"
+                            Style="{StaticResource AccentButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Click="PrimaryBtn_Click" />
+                    <Button Grid.Column="1"
+                            x:Name="SecondaryBtn"
+                            Content="打开 TapTap"
+                            HorizontalAlignment="Stretch"
+                            Click="SecondaryBtn_Click" />
+                    <Button Grid.Column="2"
+                            x:Name="CloseBtn"
+                            Content="取消"
+                            Visibility="Collapsed"
+                            Click="CloseBtn_Click" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </Border>
+</Grid>

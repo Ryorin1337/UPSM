@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="UPSM.App.Views.Dialogs.BatchEditDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="批量修改成绩"
+    Style="{ThemeResource DefaultContentDialogStyle}"
+    PrimaryButtonText="应用"
+    CloseButtonText="取消"
+    DefaultButton="Primary">
+
+    <StackPanel Spacing="12" Width="400">
+        <TextBlock Text="对曲库或当前筛选曲目的指定难度批量写入预设或自定义成绩。"
+                   TextWrapping="Wrap"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+        <ComboBox x:Name="ScopeBox" Header="作用范围" HorizontalAlignment="Stretch" SelectedIndex="0">
+            <ComboBoxItem Content="全曲库曲目" Tag="all" />
+            <ComboBoxItem Content="仅当前搜索/筛选结果" Tag="filtered" />
+        </ComboBox>
+
+        <ComboBox x:Name="DiffBox" Header="目标难度" HorizontalAlignment="Stretch" SelectedIndex="0">
+            <ComboBoxItem Content="全部难度 (EZ / HD / IN / AT)" Tag="ALL" />
+            <ComboBoxItem Content="仅 EZ" Tag="EZ" />
+            <ComboBoxItem Content="仅 HD" Tag="HD" />
+            <ComboBoxItem Content="仅 IN" Tag="IN" />
+            <ComboBoxItem Content="仅 AT" Tag="AT" />
+        </ComboBox>
+
+        <ComboBox x:Name="PresetBox"
+                  Header="评级预设"
+                  HorizontalAlignment="Stretch"
+                  SelectedIndex="0"
+                  SelectionChanged="PresetBox_SelectionChanged">
+            <ComboBoxItem Content="φ (AP) · 1,000,000 · 100.00%" Tag="phi" />
+            <ComboBoxItem Content="V (FC) · 985,000 · 98.50%" Tag="v_fc" />
+            <ComboBoxItem Content="V · 965,000 · 96.50%" Tag="v" />
+            <ComboBoxItem Content="S · 940,000 · 94.00%" Tag="s" />
+            <ComboBoxItem Content="A · 900,000 · 90.00%" Tag="a" />
+            <ComboBoxItem Content="B · 850,000 · 85.00%" Tag="b" />
+            <ComboBoxItem Content="C · 750,000 · 75.00%" Tag="c" />
+            <ComboBoxItem Content="False · 500,000 · 50.00%" Tag="f" />
+            <ComboBoxItem Content="自定义分数与 Acc" Tag="custom" />
+        </ComboBox>
+
+        <Grid x:Name="CustomGrid" ColumnSpacing="10" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <NumberBox x:Name="CustomScoreBox" Header="分数" Minimum="0" Maximum="1000000" Value="1000000" SpinButtonPlacementMode="Inline" />
+            <NumberBox Grid.Column="1" x:Name="CustomAccBox" Header="Acc (%)" Minimum="0" Maximum="100" Value="100" SmallChange="0.5" SpinButtonPlacementMode="Inline" />
+            <CheckBox Grid.Column="2" x:Name="CustomFcBox" Content="FC" VerticalAlignment="Bottom" IsChecked="True" />
+        </Grid>
+    </StackPanel>
+</ContentDialog>

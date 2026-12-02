@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="UPSM.App.Views.AnalysisPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer Padding="32,24,32,32">
+        <StackPanel Spacing="16" HorizontalAlignment="Stretch">
+            <StackPanel Spacing="4">
+                <TextBlock Text="RKS 分析" FontSize="28" FontWeight="SemiBold" />
+                <TextBlock Text="总 RKS = (φ 最高 3 首 + 其余最高 27 首) ÷ 30。"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+
+            <!-- Hero -->
+            <StackPanel Orientation="Horizontal" Spacing="32" Margin="0,6,0,4">
+                <StackPanel>
+                    <TextBlock Text="当前 RKS" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock x:Name="CurrentRksText" Text="0.0000" FontSize="40" FontWeight="SemiBold" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,4">
+                    <TextBlock Text="第 27 名门槛" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                    <TextBlock x:Name="ThresholdText" Text="0.0000" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource PhiGoldBrush}" />
+                </StackPanel>
+                <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,4">
+                    <TextBlock x:Name="ChartsSummaryText" Text="已游玩 0 / 0 张谱面" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Main Tabs -->
+            <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="2" HorizontalAlignment="Left">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <ToggleButton x:Name="TabSugBtn" Content="推分建议" IsChecked="True" Tag="sug" Click="MainTab_Click" BorderThickness="0" Height="28" />
+                    <ToggleButton x:Name="TabDetBtn" Content="p3 / b27 明细" IsChecked="False" Tag="det" Click="MainTab_Click" BorderThickness="0" Height="28" />
+                    <ToggleButton x:Name="TabDistBtn" Content="分布与完成度" IsChecked="False" Tag="dist" Click="MainTab_Click" BorderThickness="0" Height="28" />
+                </StackPanel>
+            </Border>
+
+            <!-- Warning if no catalog -->
+            <InfoBar x:Name="NoCatalogBar"
+                     Severity="Warning"
+                     IsOpen="False"
+                     IsClosable="False"
+                     Title="需要曲库数据"
+                     Message="尚未导入 APK 曲库，无法获取谱面定数计算 RKS。" />
+
+            <!-- Tab 1: Suggestions -->
+            <StackPanel x:Name="SuggestionsPanel" Spacing="12">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="2">
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <ToggleButton x:Name="SubGainBtn" Content="收益最高" IsChecked="True" Tag="gain" Click="SugMode_Click" BorderThickness="0" Height="28" />
+                            <ToggleButton x:Name="SubEffortBtn" Content="最省力" IsChecked="False" Tag="effort" Click="SugMode_Click" BorderThickness="0" Height="28" />
+                            <ToggleButton x:Name="SubGoalBtn" Content="目标 RKS" IsChecked="False" Tag="goal" Click="SugMode_Click" BorderThickness="0" Height="28" />
+                            <ToggleButton x:Name="SubNewBtn" Content="未游玩谱面" IsChecked="False" Tag="new" Click="SugMode_Click" BorderThickness="0" Height="28" />
+                        </StackPanel>
+                    </Border>
+
+                    <ComboBox x:Name="ScopeCombo" SelectedIndex="0" SelectionChanged="ScopeCombo_SelectionChanged" Width="130">
+                        <ComboBoxItem Content="全部候选" Tag="all" />
+                        <ComboBoxItem Content="仅已入 b30" Tag="in" />
+                        <ComboBoxItem Content="仅榜外冲榜" Tag="out" />
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- Target RKS bar -->
+                <StackPanel x:Name="GoalBar" Orientation="Horizontal" Spacing="12" Visibility="Collapsed">
+                    <TextBlock Text="目标 RKS" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <NumberBox x:Name="TargetRksBox" Width="140" Value="17.25" Minimum="0" Maximum="20" SmallChange="0.01" ValueChanged="TargetRksBox_ValueChanged" />
+                    <TextBlock x:Name="GoalSummaryText" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <ItemsRepeater x:Name="SuggestionsRepeater">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,4">
+                                <Grid ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                            <TextBlock Text="{Binding DiffInfo}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Detail}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding GainText}" FontWeight="SemiBold" Foreground="{StaticResource OkGreenBrush}" HorizontalAlignment="Right" />
+                                        <TextBlock Text="{Binding SubGainText}" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+
+            <!-- Tab 2: p3 / b27 -->
+            <StackPanel x:Name="DetailPanel" Spacing="10" Visibility="Collapsed">
+                <TextBlock Text="φ 最高 3 首" FontSize="16" FontWeight="SemiBold" />
+                <ItemsRepeater x:Name="P3Repeater">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,4">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding RankLabel}" FontWeight="Bold" Foreground="{StaticResource PhiGoldBrush}" />
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding DiffInfo}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding ScoreRksText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <TextBlock Text="其余最高 27 首" FontSize="16" FontWeight="SemiBold" Margin="0,12,0,0" />
+                <ItemsRepeater x:Name="B27Repeater">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,4">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding RankLabel}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Width="34" />
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding DiffInfo}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="{Binding ScoreRksText}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+
+            <!-- Tab 3: Distribution & Coverage -->
+            <StackPanel x:Name="DistPanel" Spacing="14" Visibility="Collapsed">
+                <TextBlock Text="各难度完成度" FontSize="16" FontWeight="SemiBold" />
+                <ItemsRepeater x:Name="CoverageRepeater">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,4">
+                                <StackPanel Spacing="6">
+                                    <Grid>
+                                        <TextBlock Text="{Binding Difficulty}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding CountText}" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                    <ProgressBar Value="{Binding Percent}" Maximum="100" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <TextBlock Text="定数分段统计" FontSize="16" FontWeight="SemiBold" Margin="0,8,0,0" />
+                <ItemsRepeater x:Name="BucketRepeater">
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource CardBorderStyle}" Padding="14,10" Margin="0,0,0,4">
+                                <Grid>
+                                    <TextBlock Text="{Binding Bucket}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding StatText}" HorizontalAlignment="Right" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

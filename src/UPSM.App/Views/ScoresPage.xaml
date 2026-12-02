@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="UPSM.App.Views.ScoresPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Padding="32,24,32,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ContentControl x:Name="FocusSink"
+                        Width="1"
+                        Height="1"
+                        Opacity="0"
+                        IsHitTestVisible="False"
+                        IsTabStop="False"
+                        UseSystemFocusVisuals="False"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        LostFocus="FocusSink_LostFocus" />
+
+        <!-- Header -->
+        <StackPanel Spacing="4">
+            <TextBlock Text="成绩" FontSize="28" FontWeight="SemiBold" />
+            <TextBlock Text="点击曲目展开编辑，支持分数与 Acc 联动微调，确认后再同步到云端。"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
+
+        <!-- Hero -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="28" Margin="0,18,0,16">
+            <StackPanel>
+                <TextBlock Text="玩家 RKS" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock x:Name="HeroRksText" Text="0.0000" FontSize="40" FontWeight="SemiBold" LineHeight="44" />
+                    <TextBlock x:Name="HeroDeltaText"
+                               Text=""
+                               FontSize="14"
+                               VerticalAlignment="Bottom"
+                               Margin="0,0,0,6"
+                               Foreground="{StaticResource OkGreenBrush}" />
+                </StackPanel>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,4">
+                <TextBlock x:Name="HeroStatsLine1" Text="已记录 0 首 · φ 0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="HeroStatsLine2" Text="共 0 张谱面" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Command Bar -->
+        <Grid Grid.Row="2" Margin="0,0,0,12" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- View Mode Segmented -->
+            <Border Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="2">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <ToggleButton x:Name="SongViewBtn" Content="曲目卡片" IsChecked="True" Click="ViewModeBtn_Click" Tag="song" BorderThickness="0" Height="28" />
+                    <ToggleButton x:Name="ChartViewBtn" Content="谱面总榜" IsChecked="False" Click="ViewModeBtn_Click" Tag="chart" BorderThickness="0" Height="28" />
+                </StackPanel>
+            </Border>
+
+            <!-- Filter Segmented -->
+            <Border Grid.Column="1" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="6" Padding="2">
+                <StackPanel Orientation="Horizontal" Spacing="2">
+                    <ToggleButton x:Name="FilterAllBtn" Content="全部" IsChecked="True" Click="FilterBtn_Click" Tag="all" BorderThickness="0" Height="28" />
+                    <ToggleButton x:Name="FilterApBtn" Content="AP" IsChecked="False" Click="FilterBtn_Click" Tag="ap" BorderThickness="0" Height="28" />
+                    <ToggleButton x:Name="FilterFcBtn" Content="FC" IsChecked="False" Click="FilterBtn_Click" Tag="fc" BorderThickness="0" Height="28" />
+                </StackPanel>
+            </Border>
+
+            <!-- Sort (defaults to Title for Song view; ViewModeBtn_Click switches to RKS for Chart view) -->
+            <ComboBox Grid.Column="2" x:Name="SortCombo" SelectedIndex="2" SelectionChanged="SortCombo_SelectionChanged" Width="136">
+                <ComboBoxItem Content="按单曲 RKS" Tag="rks" />
+                <ComboBoxItem Content="按定数" Tag="lv" />
+                <ComboBoxItem Content="按曲名" Tag="n" />
+            </ComboBox>
+
+            <Button Grid.Column="4" Content="批量修改" Click="BatchEditButton_Click" />
+            <Button Grid.Column="5" Content="添加曲目" Click="AddSongButton_Click" />
+        </Grid>
+
+        <!-- Empty State -->
+        <TextBlock Grid.Row="3"
+                   x:Name="EmptyStateText"
+                   Text="没有符合条件的曲目"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                   Visibility="Collapsed" />
+
+        <!-- Virtualized List -->
+        <ListView Grid.Row="3"
+                  x:Name="ScoresList"
+                  SelectionMode="None"
+                  Padding="0,0,4,16">
+            <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Margin" Value="0,0,0,4" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate>
+                    <Expander HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Stretch"
+                              Padding="0"
+                              IsExpanded="{Binding IsExpanded, Mode=TwoWay}"
+                              Expanding="RowExpander_Expanding"
+                              Collapsed="RowExpander_Collapsed"
+                              Tag="{Binding}">
+                        <Expander.Header>
+                            <!-- Main Row -->
+                            <Grid Padding="0,8,4,8" ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="56" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="32" />
+                                    <ColumnDefinition Width="82" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Cover Thumbnail -->
+                                <Border Width="56" Height="56" CornerRadius="6" Background="{Binding FallbackBrush}">
+                                    <Image Source="{Binding ThumbImage}" Stretch="UniformToFill" />
+                                </Border>
+
+                                <!-- Info & Difficulty Pills -->
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Artist}" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Bottom" />
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Pills}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" Spacing="4" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="11"
+                                                        Padding="9,2"
+                                                        Background="{Binding PillBackground}"
+                                                        BorderBrush="{Binding PillBorder}"
+                                                        BorderThickness="1"
+                                                        Opacity="{Binding PillOpacity}">
+                                                    <TextBlock Text="{Binding Label}" FontSize="11.5" Foreground="{Binding PillForeground}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+
+                                <!-- Score + Acc (Chart Mode) -->
+                                <StackPanel Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Right"
+                                            Visibility="{Binding IsChartRow, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding ScoreDisplay}" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding AccDisplay}" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
+                                </StackPanel>
+
+                                <!-- Grade (Chart Mode) -->
+                                <TextBlock Grid.Column="3"
+                                           Text="{Binding GradeText}"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Foreground="{Binding GradeBrush}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="{Binding IsChartRow, Converter={StaticResource BoolToVis}}" />
+
+                                <!-- RKS -->
+                                <StackPanel Grid.Column="4" VerticalAlignment="Center" HorizontalAlignment="Right">
+                                    <TextBlock Text="{Binding RksDisplay}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{Binding RksSubDisplay}" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" />
+                                </StackPanel>
+                            </Grid>
+                        </Expander.Header>
+
+                        <Expander.Content>
+                            <StackPanel>
+                                <!-- Chart-mode single editor (150x79 cover + vertically centered compact inputs) -->
+                                <Grid Padding="14,12"
+                                      ColumnSpacing="14"
+                                      Visibility="{Binding IsChartRow, Converter={StaticResource BoolToVis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border Width="150" Height="79" CornerRadius="6" VerticalAlignment="Center" Background="{Binding FallbackBrush}">
+                                        <Image Source="{Binding FullCoverImage}" Stretch="UniformToFill" />
+                                    </Border>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="分数" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <NumberBox Width="136"
+                                                   Height="32"
+                                                   Minimum="0"
+                                                   Maximum="1000000"
+                                                   SmallChange="1000"
+                                                   Value="{Binding EditScore, Mode=TwoWay}"
+                                                   ValueChanged="ChartEditor_ScoreValueChanged"
+                                                   LostFocus="ChartEditor_ScoreCommitted"
+                                                   PreviewKeyDown="ChartEditor_ScorePreviewKeyDown"
+                                                   Tag="{Binding}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="Acc (%)" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <NumberBox Width="116"
+                                                   Height="32"
+                                                   Minimum="0"
+                                                   Maximum="100"
+                                                   SmallChange="0.1"
+                                                   Value="{Binding EditAcc, Mode=TwoWay}"
+                                                   ValueChanged="ChartEditor_AccValueChanged"
+                                                   LostFocus="ChartEditor_AccCommitted"
+                                                   PreviewKeyDown="ChartEditor_AccPreviewKeyDown"
+                                                   Tag="{Binding}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="3" VerticalAlignment="Center" Spacing="4">
+                                        <TextBlock Text="完成状态" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                            <Button Content="无" Tag="{Binding}" Click="ChartStatusNone_Click" />
+                                            <Button Content="FC" Tag="{Binding}" Click="ChartStatusFc_Click" />
+                                            <Button Content="AP" Tag="{Binding}" Click="ChartStatusAp_Click" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <Button Grid.Column="5"
+                                            Content="清除成绩"
+                                            VerticalAlignment="Center"
+                                            Foreground="{StaticResource BadRedBrush}"
+                                            Tag="{Binding}"
+                                            Click="ChartClear_Click" />
+                                </Grid>
+
+                                <!-- Song-mode per-difficulty editors -->
+                                <ItemsControl ItemsSource="{Binding DiffEditors}"
+                                              Visibility="{Binding IsChartRow, Converter={StaticResource InvBoolToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Padding="70,8,14,8"
+                                                  ColumnSpacing="10"
+                                                  BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                                  BorderThickness="0,0,0,1">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="78" />
+                                                    <ColumnDefinition Width="136" />
+                                                    <ColumnDefinition Width="116" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="30" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Border CornerRadius="11"
+                                                        Padding="8,3"
+                                                        Background="{Binding PillBackground}"
+                                                        HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding DiffLabel}" FontSize="12" Foreground="White" />
+                                                </Border>
+
+                                                <NumberBox Grid.Column="1"
+                                                           Height="32"
+                                                           VerticalAlignment="Center"
+                                                           PlaceholderText="分数"
+                                                           Minimum="0"
+                                                           Maximum="1000000"
+                                                           SmallChange="1000"
+                                                           Value="{Binding EditScore, Mode=TwoWay}"
+                                                           ValueChanged="DiffEditor_ScoreValueChanged"
+                                                           LostFocus="DiffEditor_ScoreCommitted"
+                                                           PreviewKeyDown="DiffEditor_ScorePreviewKeyDown"
+                                                           Tag="{Binding}" />
+
+                                                <NumberBox Grid.Column="2"
+                                                           Height="32"
+                                                           VerticalAlignment="Center"
+                                                           PlaceholderText="Acc%"
+                                                           Minimum="0"
+                                                           Maximum="100"
+                                                           SmallChange="0.1"
+                                                           Value="{Binding EditAcc, Mode=TwoWay}"
+                                                           ValueChanged="DiffEditor_AccValueChanged"
+                                                           LostFocus="DiffEditor_AccCommitted"
+                                                           PreviewKeyDown="DiffEditor_AccPreviewKeyDown"
+                                                           Tag="{Binding}" />
+
+                                                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                                    <Button Content="无" Tag="{Binding}" Click="DiffStatusNone_Click" />
+                                                    <Button Content="FC" Tag="{Binding}" Click="DiffStatusFc_Click" />
+                                                    <Button Content="AP" Tag="{Binding}" Click="DiffStatusAp_Click" />
+                                                </StackPanel>
+
+                                                <TextBlock Grid.Column="4"
+                                                           Text="{Binding GradeText}"
+                                                           FontWeight="Bold"
+                                                           Foreground="{Binding GradeBrush}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center" />
+
+                                                <TextBlock Grid.Column="5"
+                                                           Text="{Binding RksText}"
+                                                           FontWeight="SemiBold"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center" />
+
+                                                <Button Grid.Column="6"
+                                                        Content="清除"
+                                                        VerticalAlignment="Center"
+                                                        Foreground="{StaticResource BadRedBrush}"
+                                                        Tag="{Binding}"
+                                                        Click="DiffClear_Click" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Expander.Content>
+                    </Expander>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</Page>
