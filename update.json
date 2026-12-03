@@ -1,9 +1,9 @@
 {
-  "version": "2.0.2",
-  "tag": "v2.0.2",
-  "publishedAt": "2026-12-03T09:15:00Z",
-  "releaseUrl": "https://github.com/Ryorin1337/UPSM/releases/tag/v2.0.2",
-  "downloadUrl": "https://github.com/Ryorin1337/UPSM/releases/download/v2.0.2/UPSM-v2.0.2-win-x64.zip",
-  "sha256": "4e079b6b9d2269b922da9681ad1744a1d285e8d1a9e8fbdb4c14b46d391683ef",
-  "notes": "1. 在顶栏与个人中心「同步到云端」旁新增「撤销更改」按钮（带二次确认），支持一键丢弃全部未同步改动并恢复为上次同步状态。\n2. 补充项目开发与发版工作流文档 AGENTS.md。"
+  "version": "2.0.3",
+  "tag": "v2.0.3",
+  "publishedAt": "2026-12-03T11:30:00Z",
+  "releaseUrl": "https://github.com/Ryorin1337/UPSM/releases/tag/v2.0.3",
+  "downloadUrl": "https://github.com/Ryorin1337/UPSM/releases/download/v2.0.3/UPSM-v2.0.3-win-x64.zip",
+  "sha256": "32037978a487b34a492b4d96df6f2236811257f678c958a148bfa0eb2b1a56cc",
+  "notes": "1. 修复旧版本 gameProgress 云存档（如 v4）在剧情页隐藏第九章的问题，始终完整显示第八章与第九章进度及解锁按钮，修改时自动按需升级并随云同步写回。\n2. 补充存档自动升版单元测试。"
 }

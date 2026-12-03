@@ -189,4 +189,63 @@ public sealed class PhiStructTests
         Assert.Equal(fakeFutureBlob, pkg2.RawEntries["gameProgress"]);
         Assert.Equal(1_000_000, pkg2.GameRecord!["TestSong"]["IN"].Score);
     }
+
+    [Fact]
+    public void CloudSavePackage_UpgradesV4GameProgressToV6WhenChapter9Added()
+    {
+        var v4Gp = new GameProgressData
+        {
+            ChallengeModeRank = 552,
+            Money = new[] { 100, 10, 0, 0, 0 },
+            RandomVersionUnlocked = new[] { 1, 1, 1, 1, 1, 1 },
+            Chapter8UnlockBegin = 1,
+            Chapter8UnlockSecondPhase = 1,
+            Chapter8Passed = 1,
+            Chapter8SongUnlocked = new[] { 1, 1, 1, 1, 1, 1 },
+            FlagOfSongRecordKeyTakumi = new[] { 1, 1, 0 },
+        };
+
+        byte[] zipBytes;
+        using (var ms = new MemoryStream())
+        {
+            using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                void Add(string name, byte ver, byte[] payload)
+                {
+                    var e = zip.CreateEntry(name);
+                    using var s = e.Open();
+                    s.WriteByte(ver);
+                    s.Write(PhiCrypto.EncryptCloudBytes(payload));
+                }
+                Add("gameRecord", 1, PhiStructCodec.BuildGameRecord(1, new Dictionary<string, Dictionary<string, ChartScoreRecord>>()));
+                Add("gameKey", 3, PhiStructCodec.BuildGameKey(3, new GameKeyData()));
+                Add("gameProgress", 4, PhiStructCodec.BuildGameProgress(4, v4Gp));
+                Add("settings", 1, PhiStructCodec.BuildSettings(1, new SettingsData()));
+                Add("user", 1, PhiStructCodec.BuildUser(1, new UserProfileData()));
+            }
+            zipBytes = ms.ToArray();
+        }
+
+        var pkg = new CloudSavePackage(zipBytes);
+        Assert.True(pkg.ProgressSupported);
+        Assert.Equal(4, pkg.Versions["gameProgress"]);
+        Assert.Null(pkg.GameProgress!.Chapter9UnlockBegin);
+
+        pkg.GameProgress.Chapter9UnlockBegin = 1;
+        pkg.GameProgress.Chapter9SongUnlocked = new[] { 1, 1, 1, 0, 0, 0 };
+        pkg.GameProgress.Chapter9SecretPassword = "ch9";
+        pkg.GameProgress.Chapter9Phase2Begin = 1;
+        pkg.GameProgress.Chapter9Phase2Step = 3;
+        pkg.GameProgress.Chapter9Phase2SongUnlocked = new[] { 1, 0, 0, 0, 0, 0 };
+
+        byte[] repacked = pkg.Repack();
+        var upgraded = new CloudSavePackage(repacked);
+        Assert.Equal(6, upgraded.Versions["gameProgress"]);
+        Assert.Equal(1, upgraded.GameProgress!.Chapter8Passed);
+        Assert.Equal(1, upgraded.GameProgress.Chapter9UnlockBegin);
+        Assert.Equal("ch9", upgraded.GameProgress.Chapter9SecretPassword);
+        Assert.Equal(3, upgraded.GameProgress.Chapter9Phase2Step);
+        Assert.Equal(new[] { 1, 1, 1, 0, 0, 0 }, upgraded.GameProgress.Chapter9SongUnlocked);
+        Assert.Equal(new[] { 1, 0, 0, 0, 0, 0 }, upgraded.GameProgress.Chapter9Phase2SongUnlocked);
+    }
 }

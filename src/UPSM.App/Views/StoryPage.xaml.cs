@@ -96,19 +96,13 @@ public sealed partial class StoryPage : Page
             Money3Box.Value = gp.Money.Length > 3 ? gp.Money[3] : 0;
             Money4Box.Value = gp.Money.Length > 4 ? gp.Money[4] : 0;
 
-            Ch8Expander.Visibility = (gp.Chapter8UnlockBegin is not null || gp.Chapter8SongUnlocked is not null)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            Ch8Expander.Visibility = Visibility.Visible;
             Ch8BeginToggle.IsOn = (gp.Chapter8UnlockBegin ?? 0) != 0;
             Ch8SecondToggle.IsOn = (gp.Chapter8UnlockSecondPhase ?? 0) != 0;
             Ch8PassedToggle.IsOn = (gp.Chapter8Passed ?? 0) != 0;
 
-            Ch9Expander.Visibility = (gp.Chapter9UnlockBegin is not null || gp.Chapter9SongUnlocked is not null)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-            Ch9Phase2Section.Visibility = (gp.Chapter9Phase2Begin is not null || gp.Chapter9Phase2SongUnlocked is not null)
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+            Ch9Expander.Visibility = Visibility.Visible;
+            Ch9Phase2Section.Visibility = Visibility.Visible;
 
             Ch9BeginToggle.IsOn = (gp.Chapter9UnlockBegin ?? 0) != 0;
             Ch9PendingLifeToggle.IsOn = (gp.Chapter9SecretChallengePendingLifeUnlock ?? 0) != 0;
@@ -126,13 +120,13 @@ public sealed partial class StoryPage : Page
             FirstRunToggle.IsOn = gp.IsFirstRun != 0;
             CompletedBox.Text = gp.Completed;
 
-            BuildWrappedBitGrid(Ch8SongsPanel, gp.Chapter8SongUnlocked, Chapter8DisplayNames);
-            BuildWrappedBitGrid(Ch9P1SongsPanel, gp.Chapter9SongUnlocked, Chapter9Phase1DisplayNames);
-            BuildWrappedBitGrid(Ch9P2SongsPanel, gp.Chapter9Phase2SongUnlocked, Chapter9Phase2DisplayNames);
-            BuildBitChips(SpasmodicPanel, gp.UnlockFlagOfSpasmodic, LocalBridge.UnlockFlagDiffs);
-            BuildBitChips(IgalltaPanel, gp.UnlockFlagOfIgallta, LocalBridge.UnlockFlagDiffs);
-            BuildBitChips(RrharilPanel, gp.UnlockFlagOfRrharil, LocalBridge.UnlockFlagDiffs);
-            BuildBitChips(RandomVerPanel, gp.RandomVersionUnlocked, Enumerable.Range(1, 6).Select(i => $"#{i}").ToArray());
+            BuildWrappedBitGrid(Ch8SongsPanel, gp.Chapter8SongUnlocked, () => EnsureChapter8(gp).Chapter8SongUnlocked!, Chapter8DisplayNames);
+            BuildWrappedBitGrid(Ch9P1SongsPanel, gp.Chapter9SongUnlocked, () => EnsureChapter9Phase1(gp).Chapter9SongUnlocked!, Chapter9Phase1DisplayNames);
+            BuildWrappedBitGrid(Ch9P2SongsPanel, gp.Chapter9Phase2SongUnlocked, () => EnsureChapter9Phase2(gp).Chapter9Phase2SongUnlocked!, Chapter9Phase2DisplayNames);
+            BuildBitChips(SpasmodicPanel, gp.UnlockFlagOfSpasmodic, () => gp.UnlockFlagOfSpasmodic, LocalBridge.UnlockFlagDiffs);
+            BuildBitChips(IgalltaPanel, gp.UnlockFlagOfIgallta, () => gp.UnlockFlagOfIgallta, LocalBridge.UnlockFlagDiffs);
+            BuildBitChips(RrharilPanel, gp.UnlockFlagOfRrharil, () => gp.UnlockFlagOfRrharil, LocalBridge.UnlockFlagDiffs);
+            BuildBitChips(RandomVerPanel, gp.RandomVersionUnlocked, () => gp.RandomVersionUnlocked ??= new int[6], Enumerable.Range(1, 6).Select(i => $"#{i}").ToArray());
         }
         finally
         {
@@ -140,15 +134,14 @@ public sealed partial class StoryPage : Page
         }
     }
 
-    private void BuildWrappedBitGrid(Grid grid, int[]? bits, IReadOnlyList<string> labels)
+    private void BuildWrappedBitGrid(Grid grid, int[]? currentBits, Func<int[]> ensureBits, IReadOnlyList<string> labels)
     {
         grid.Children.Clear();
         grid.ColumnDefinitions.Clear();
         grid.RowDefinitions.Clear();
-        if (bits is null) return;
 
         const int columns = 3;
-        int count = Math.Min(bits.Length, labels.Count);
+        int count = labels.Count;
         int rows = (count + columns - 1) / columns;
 
         grid.ColumnSpacing = 8;
@@ -162,7 +155,7 @@ public sealed partial class StoryPage : Page
         {
             int idx = i;
             string fullName = labels[i];
-            bool isChecked = bits[i] != 0;
+            bool isChecked = currentBits is not null && idx < currentBits.Length && currentBits[idx] != 0;
 
             var icon = new FontIcon
             {
@@ -198,7 +191,9 @@ public sealed partial class StoryPage : Page
             {
                 if (_gp is null) return;
                 bool nowChecked = tb.IsChecked == true;
-                bits[idx] = nowChecked ? 1 : 0;
+                var bits = ensureBits();
+                if (idx < bits.Length)
+                    bits[idx] = nowChecked ? 1 : 0;
                 icon.Glyph = nowChecked ? "\uE73E" : "\uE72E";
                 icon.Opacity = nowChecked ? 1.0 : 0.45;
                 CommitProgress();
@@ -209,26 +204,62 @@ public sealed partial class StoryPage : Page
         }
     }
 
-    private void BuildBitChips(StackPanel panel, int[]? bits, IReadOnlyList<string> labels)
+    private void BuildBitChips(StackPanel panel, int[]? currentBits, Func<int[]> ensureBits, IReadOnlyList<string> labels)
     {
         panel.Children.Clear();
-        if (bits is null) return;
-        for (int i = 0; i < bits.Length && i < labels.Count; i++)
+        for (int i = 0; i < labels.Count; i++)
         {
             int idx = i;
+            bool isChecked = currentBits is not null && idx < currentBits.Length && currentBits[idx] != 0;
             var tb = new ToggleButton
             {
                 Content = labels[i],
-                IsChecked = bits[i] != 0,
+                IsChecked = isChecked,
             };
             tb.Click += (_, _) =>
             {
                 if (_gp is null) return;
-                bits[idx] = tb.IsChecked == true ? 1 : 0;
+                var bits = ensureBits();
+                if (idx < bits.Length)
+                    bits[idx] = tb.IsChecked == true ? 1 : 0;
                 CommitProgress();
             };
             panel.Children.Add(tb);
         }
+    }
+
+    private static GameProgressData EnsureChapter8(GameProgressData gp)
+    {
+        gp.RandomVersionUnlocked ??= new int[6];
+        gp.Chapter8UnlockBegin ??= 0;
+        gp.Chapter8UnlockSecondPhase ??= 0;
+        gp.Chapter8Passed ??= 0;
+        gp.Chapter8SongUnlocked ??= new int[6];
+        return gp;
+    }
+
+    private static GameProgressData EnsureChapter9Phase1(GameProgressData gp)
+    {
+        EnsureChapter8(gp);
+        gp.FlagOfSongRecordKeyTakumi ??= new int[3];
+        gp.Chapter9UnlockBegin ??= 0;
+        gp.Chapter9SecretChallengePendingLifeUnlock ??= 0;
+        gp.Chapter9SongUnlocked ??= new int[6];
+        gp.Chapter9SecretChallengeLifeTier ??= 0;
+        gp.Chapter9SecretChallengeSelectedLifeTier ??= 0;
+        gp.Chapter9SecretPassword ??= string.Empty;
+        return gp;
+    }
+
+    private static GameProgressData EnsureChapter9Phase2(GameProgressData gp)
+    {
+        EnsureChapter9Phase1(gp);
+        gp.Chapter9Phase2SongUnlocked ??= new int[6];
+        gp.Chapter9Phase2Begin ??= 0;
+        gp.Chapter9Phase2Passed ??= 0;
+        gp.C9BaselineChallengeReached ??= 0;
+        gp.Chapter9Phase2Step ??= 0;
+        return gp;
     }
 
     private void CommitProgress()
@@ -310,26 +341,130 @@ public sealed partial class StoryPage : Page
         }
     }
 
+    private void Ch8Toggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _gp is null) return;
+        EnsureChapter8(_gp);
+        CommitProgress();
+    }
+
+    private void Ch9P1Toggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _gp is null) return;
+        EnsureChapter9Phase1(_gp);
+        CommitProgress();
+    }
+
+    private void Ch9P1Text_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _gp is null) return;
+        if (_gp.Chapter9SecretPassword is null && string.IsNullOrEmpty(Ch9PasswordBox.Text)) return;
+        EnsureChapter9Phase1(_gp);
+        CommitProgress();
+    }
+
+    private void Ch9P1Text_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            if (!_loading && _gp is not null &&
+                (_gp.Chapter9SecretPassword is not null || !string.IsNullOrEmpty(Ch9PasswordBox.Text)))
+            {
+                EnsureChapter9Phase1(_gp);
+                CommitProgress();
+            }
+            DefocusInput();
+        }
+    }
+
+    private void Ch9P1Number_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_loading || _gp is null) return;
+        if (_gp.Chapter9SecretChallengeLifeTier is null &&
+            SafeInt(Ch9LifeTierBox, 15) == 0 &&
+            SafeInt(Ch9SelLifeTierBox, 15) == 0)
+        {
+            return;
+        }
+        EnsureChapter9Phase1(_gp);
+        CommitProgress();
+    }
+
+    private void Ch9P1Number_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                DefocusInput();
+                if (!_loading && _gp is not null &&
+                    (_gp.Chapter9SecretChallengeLifeTier is not null ||
+                     SafeInt(Ch9LifeTierBox, 15) != 0 ||
+                     SafeInt(Ch9SelLifeTierBox, 15) != 0))
+                {
+                    EnsureChapter9Phase1(_gp);
+                    CommitProgress();
+                }
+            });
+        }
+    }
+
+    private void Ch9P2Toggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || _gp is null) return;
+        EnsureChapter9Phase2(_gp);
+        CommitProgress();
+    }
+
+    private void Ch9P2Number_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_loading || _gp is null) return;
+        if (_gp.Chapter9Phase2Step is null && SafeInt(Ch9P2StepBox, 255) == 0) return;
+        EnsureChapter9Phase2(_gp);
+        CommitProgress();
+    }
+
+    private void Ch9P2Number_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                DefocusInput();
+                if (!_loading && _gp is not null &&
+                    (_gp.Chapter9Phase2Step is not null || SafeInt(Ch9P2StepBox, 255) != 0))
+                {
+                    EnsureChapter9Phase2(_gp);
+                    CommitProgress();
+                }
+            });
+        }
+    }
+
     private void UnlockAllCh8_Click(object sender, RoutedEventArgs e)
     {
-        if (_gp?.Chapter8SongUnlocked is null) return;
-        Array.Fill(_gp.Chapter8SongUnlocked, 1);
+        if (_gp is null) return;
+        EnsureChapter8(_gp);
+        Array.Fill(_gp.Chapter8SongUnlocked!, 1);
         CommitProgress();
         BindProgress();
     }
 
     private void UnlockAllCh9P1_Click(object sender, RoutedEventArgs e)
     {
-        if (_gp?.Chapter9SongUnlocked is null) return;
-        Array.Fill(_gp.Chapter9SongUnlocked, 1);
+        if (_gp is null) return;
+        EnsureChapter9Phase1(_gp);
+        Array.Fill(_gp.Chapter9SongUnlocked!, 1);
         CommitProgress();
         BindProgress();
     }
 
     private void UnlockAllCh9P2_Click(object sender, RoutedEventArgs e)
     {
-        if (_gp?.Chapter9Phase2SongUnlocked is null) return;
-        Array.Fill(_gp.Chapter9Phase2SongUnlocked, 1);
+        if (_gp is null) return;
+        EnsureChapter9Phase2(_gp);
+        Array.Fill(_gp.Chapter9Phase2SongUnlocked!, 1);
         CommitProgress();
         BindProgress();
     }

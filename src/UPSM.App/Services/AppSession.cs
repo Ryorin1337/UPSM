@@ -24,7 +24,7 @@ public sealed class AppSession
         get
         {
             var raw = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
-            return raw is null ? new Version(2, 0, 2, 0) : AppUpdateService.NormalizeVersion(raw);
+            return raw is null ? new Version(2, 0, 3, 0) : AppUpdateService.NormalizeVersion(raw);
         }
     }
 

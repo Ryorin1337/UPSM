@@ -117,17 +117,17 @@
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBlock Text="入场" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" x:Name="Ch8BeginToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                            <ToggleSwitch Grid.Column="1" x:Name="Ch8BeginToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch8Toggle_Toggled" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBlock Text="第二阶段" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" x:Name="Ch8SecondToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                            <ToggleSwitch Grid.Column="1" x:Name="Ch8SecondToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch8Toggle_Toggled" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBlock Text="通过" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" x:Name="Ch8PassedToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                            <ToggleSwitch Grid.Column="1" x:Name="Ch8PassedToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch8Toggle_Toggled" />
                         </Grid>
                         <Grid ColumnSpacing="12" Margin="0,4,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -145,12 +145,12 @@
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBlock Text="开始" VerticalAlignment="Center" />
-                            <ToggleSwitch Grid.Column="1" x:Name="Ch9BeginToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                            <ToggleSwitch Grid.Column="1" x:Name="Ch9BeginToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch9P1Toggle_Toggled" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                             <TextBlock Text="隐藏课题待解锁生命档位" VerticalAlignment="Center" TextWrapping="Wrap" />
-                            <ToggleSwitch Grid.Column="1" x:Name="Ch9PendingLifeToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                            <ToggleSwitch Grid.Column="1" x:Name="Ch9PendingLifeToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch9P1Toggle_Toggled" />
                         </Grid>
                         <Grid ColumnSpacing="10">
                             <Grid.ColumnDefinitions>
@@ -162,8 +162,8 @@
                                      Header="秘密密码"
                                      PlaceholderText="输入第九章解密密码"
                                      VerticalAlignment="Bottom"
-                                     LostFocus="AnyText_LostFocus"
-                                     KeyDown="StoryText_KeyDown" />
+                                     LostFocus="Ch9P1Text_LostFocus"
+                                     KeyDown="Ch9P1Text_KeyDown" />
                             <NumberBox Grid.Column="1"
                                        x:Name="Ch9LifeTierBox"
                                        Header="生命档位 (0-15)"
@@ -171,8 +171,8 @@
                                        Maximum="15"
                                        SpinButtonPlacementMode="Compact"
                                        VerticalAlignment="Bottom"
-                                       ValueChanged="AnyNumber_Changed"
-                                       PreviewKeyDown="StoryNumber_PreviewKeyDown" />
+                                       ValueChanged="Ch9P1Number_Changed"
+                                       PreviewKeyDown="Ch9P1Number_PreviewKeyDown" />
                             <NumberBox Grid.Column="2"
                                        x:Name="Ch9SelLifeTierBox"
                                        Header="已选档位 (0-15)"
@@ -180,8 +180,8 @@
                                        Maximum="15"
                                        SpinButtonPlacementMode="Compact"
                                        VerticalAlignment="Bottom"
-                                       ValueChanged="AnyNumber_Changed"
-                                       PreviewKeyDown="StoryNumber_PreviewKeyDown" />
+                                       ValueChanged="Ch9P1Number_Changed"
+                                       PreviewKeyDown="Ch9P1Number_PreviewKeyDown" />
                         </Grid>
                         <Grid ColumnSpacing="12" Margin="0,2,0,0">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -196,17 +196,17 @@
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="第二阶段开始" VerticalAlignment="Center" />
-                                <ToggleSwitch Grid.Column="1" x:Name="Ch9P2BeginToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                                <ToggleSwitch Grid.Column="1" x:Name="Ch9P2BeginToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch9P2Toggle_Toggled" />
                             </Grid>
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="第二阶段通过" VerticalAlignment="Center" />
-                                <ToggleSwitch Grid.Column="1" x:Name="Ch9P2PassedToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                                <ToggleSwitch Grid.Column="1" x:Name="Ch9P2PassedToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch9P2Toggle_Toggled" />
                             </Grid>
                             <Grid ColumnSpacing="12">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="基准课题达成" VerticalAlignment="Center" />
-                                <ToggleSwitch Grid.Column="1" x:Name="Ch9BaselineToggle" OnContent="" OffContent="" MinWidth="0" Toggled="AnyToggle_Toggled" />
+                                <ToggleSwitch Grid.Column="1" x:Name="Ch9BaselineToggle" OnContent="" OffContent="" MinWidth="0" Toggled="Ch9P2Toggle_Toggled" />
                             </Grid>
                             <NumberBox x:Name="Ch9P2StepBox"
                                        Header="二阶段进度步数（通常 0–5）"
@@ -215,8 +215,8 @@
                                        Minimum="0"
                                        Maximum="255"
                                        SpinButtonPlacementMode="Inline"
-                                       ValueChanged="AnyNumber_Changed"
-                                       PreviewKeyDown="StoryNumber_PreviewKeyDown" />
+                                       ValueChanged="Ch9P2Number_Changed"
+                                       PreviewKeyDown="Ch9P2Number_PreviewKeyDown" />
                             <Grid ColumnSpacing="12" Margin="0,2,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                                 <TextBlock Text="二阶段曲目解锁" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
