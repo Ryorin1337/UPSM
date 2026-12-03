@@ -191,9 +191,21 @@
                             <Ellipse x:Name="SyncDot" Width="8" Height="8" Fill="{StaticResource OkGreenBrush}" />
                             <TextBlock x:Name="SyncTitleText" Text="已同步" FontWeight="SemiBold" />
                         </StackPanel>
-                        <TextBlock x:Name="SyncSubText" Text="云端与编辑器一致" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <TextBlock x:Name="SyncSubText" Text="云端与编辑器一致" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
-                    <Button Grid.Column="1" x:Name="SyncActionButton" Content="从云端刷新" Click="SyncActionButton_Click" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Button x:Name="DiscardChangesButton"
+                                Content="撤销更改"
+                                Padding="10,5"
+                                Foreground="{StaticResource BadRedBrush}"
+                                Visibility="Collapsed"
+                                ToolTipService.ToolTip="丢弃所有未同步更改，恢复为上次同步状态"
+                                Click="DiscardChangesButton_Click" />
+                        <Button x:Name="SyncActionButton"
+                                Content="从云端刷新"
+                                Padding="10,5"
+                                Click="SyncActionButton_Click" />
+                    </StackPanel>
                 </Grid>
             </Border>
 
@@ -305,7 +317,7 @@
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="应用更新" FontWeight="SemiBold" />
                             <TextBlock x:Name="VersionText"
-                                       Text="当前版本 v2.0.1"
+                                       Text="当前版本 v2.0.2"
                                        FontSize="12"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>

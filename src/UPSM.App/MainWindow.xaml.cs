@@ -274,6 +274,9 @@ public sealed partial class MainWindow : Window
 
         SyncButton.Visibility = (acct is not null && status.HasLoadedSave) ? Visibility.Visible : Visibility.Collapsed;
         int pending = status.PendingChangeCount;
+        DiscardButton.Visibility = (acct is not null && status.HasLoadedSave && pending > 0)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         if (pending > 0)
         {
             SyncButton.Style = Application.Current.Resources["AccentButtonStyle"] as Style;
@@ -352,6 +355,41 @@ public sealed partial class MainWindow : Window
         {
             var dlg = new SyncDiffDialog(changes) { XamlRoot = RootGrid.XamlRoot };
             await dlg.ShowAsync();
+        }
+        finally
+        {
+            _dialogOpen = false;
+        }
+    }
+
+    private async void DiscardButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.Session.CurrentAccount is null)
+        {
+            ShowLoginOverlay();
+            return;
+        }
+
+        int pending = App.Session.Status.PendingChangeCount;
+        if (pending <= 0 || _dialogOpen) return;
+
+        _dialogOpen = true;
+        try
+        {
+            var confirm = new ContentDialog
+            {
+                Title = "撤销所有未同步更改？",
+                Content = $"将丢弃当前 {pending} 项未同步改动（包括成绩、解锁、名片、设置与剧情修改），恢复为上次同步时的状态。此操作无法撤销。",
+                Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style,
+                PrimaryButtonText = "撤销更改",
+                CloseButtonText = "取消",
+                DefaultButton = ContentDialogButton.Close,
+                XamlRoot = RootGrid.XamlRoot,
+            };
+            if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+            {
+                App.Session.DiscardPendingChanges();
+            }
         }
         finally
         {

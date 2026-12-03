@@ -1170,6 +1170,36 @@ public sealed class WorkspaceService
         return list;
     }
 
+    public int DiscardPendingChanges()
+    {
+        int pendingCount = GetPendingChanges().Count;
+        if (pendingCount == 0) return 0;
+
+        using var conn = _db.OpenConnection();
+        using var tx = conn.BeginTransaction();
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText = """
+                DELETE FROM working_records WHERE base_score IS NULL;
+                UPDATE working_records
+                   SET score = base_score, acc = base_acc, fc = base_fc, is_deleted = 0
+                 WHERE base_score IS NOT NULL;
+                DELETE FROM working_unlocks WHERE base_count = 0 AND base_text_count = 0;
+                UPDATE working_unlocks
+                   SET count = base_count, text_count = base_text_count;
+                UPDATE working_profile
+                   SET current_json = base_json;
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        TouchWorkingState(conn, tx);
+        tx.Commit();
+        return pendingCount;
+    }
+
     // ------------------------------------------------------------------
     //  Cloud Sync, Snapshots, Compare/Merge, Export
     // ------------------------------------------------------------------

@@ -1,9 +1,9 @@
 {
-  "version": "2.0.1",
-  "tag": "v2.0.1",
-  "publishedAt": "2026-12-03T06:55:00Z",
-  "releaseUrl": "https://github.com/Ryorin1337/UPSM/releases/tag/v2.0.1",
-  "downloadUrl": "https://github.com/Ryorin1337/UPSM/releases/download/v2.0.1/UPSM-v2.0.1-win-x64.zip",
-  "sha256": "93bc70e8835175f7f318c513876eb326124be17d4469965408d2d3642c66453c",
-  "notes": "1. 修复个人主页更换头像与背景时显示未解锁项的问题，严格区分已解锁头像与已解锁曲绘。\n2. 新增启动自动检查更新、手动检查更新与一键下载更新功能（更新源为仓库根目录 update.json）。"
+  "version": "2.0.2",
+  "tag": "v2.0.2",
+  "publishedAt": "2026-12-03T09:15:00Z",
+  "releaseUrl": "https://github.com/Ryorin1337/UPSM/releases/tag/v2.0.2",
+  "downloadUrl": "https://github.com/Ryorin1337/UPSM/releases/download/v2.0.2/UPSM-v2.0.2-win-x64.zip",
+  "sha256": "4e079b6b9d2269b922da9681ad1744a1d285e8d1a9e8fbdb4c14b46d391683ef",
+  "notes": "1. 在顶栏与个人中心「同步到云端」旁新增「撤销更改」按钮（带二次确认），支持一键丢弃全部未同步改动并恢复为上次同步状态。\n2. 补充项目开发与发版工作流文档 AGENTS.md。"
 }

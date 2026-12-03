@@ -38,16 +38,22 @@
                 </StackPanel>
             </Grid>
 
-            <!-- Interactive Sync Button -->
-            <Button Grid.Column="1"
-                    x:Name="SyncButton"
-                    VerticalAlignment="Center"
-                    Click="SyncButton_Click">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <Ellipse x:Name="SyncStatusDot" Width="8" Height="8" Fill="{StaticResource OkGreenBrush}" />
-                    <TextBlock x:Name="SyncButtonText" Text="已同步" />
-                </StackPanel>
-            </Button>
+            <!-- Interactive Sync & Discard Actions -->
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button x:Name="DiscardButton"
+                        Content="撤销更改"
+                        Foreground="{StaticResource BadRedBrush}"
+                        Visibility="Collapsed"
+                        ToolTipService.ToolTip="丢弃所有未同步更改，恢复为上次同步状态"
+                        Click="DiscardButton_Click" />
+                <Button x:Name="SyncButton"
+                        Click="SyncButton_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Ellipse x:Name="SyncStatusDot" Width="8" Height="8" Fill="{StaticResource OkGreenBrush}" />
+                        <TextBlock x:Name="SyncButtonText" Text="已同步" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
         </Grid>
 
         <!-- Content Area (Row 1): NavigationView + Overlays (below TitleBar so TitleBar stays draggable) -->

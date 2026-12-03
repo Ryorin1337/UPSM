@@ -61,6 +61,9 @@ public sealed partial class AccountFlyoutControl : UserControl
             StatSongsText.Text = $"{recs.Count} 首";
 
             int pending = status.PendingChangeCount;
+            DiscardChangesButton.Visibility = (acct is not null && pending > 0)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
             if (acct is null)
             {
                 SyncDot.Fill = (Brush)Application.Current.Resources["WarnAmberBrush"];
@@ -363,6 +366,37 @@ public sealed partial class AccountFlyoutControl : UserControl
             {
                 App.Session.ShowToast($"刷新失败：{ex.Message}", isError: true);
             }
+        }
+    }
+
+    private async void DiscardChangesButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_dialogOpen || App.MainWindowInstance is null) return;
+        int pending = App.Session.Status.PendingChangeCount;
+        if (pending <= 0) return;
+
+        RequestCloseFlyout?.Invoke();
+        _dialogOpen = true;
+        try
+        {
+            var confirm = new ContentDialog
+            {
+                Title = "撤销所有未同步更改？",
+                Content = $"将丢弃当前 {pending} 项未同步改动（包括成绩、解锁、名片、设置与剧情修改），恢复为上次同步时的状态。此操作无法撤销。",
+                Style = Application.Current.Resources["DefaultContentDialogStyle"] as Style,
+                PrimaryButtonText = "撤销更改",
+                CloseButtonText = "取消",
+                DefaultButton = ContentDialogButton.Close,
+                XamlRoot = App.MainWindowInstance.Content.XamlRoot,
+            };
+            if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+            {
+                App.Session.DiscardPendingChanges();
+            }
+        }
+        finally
+        {
+            _dialogOpen = false;
         }
     }
 

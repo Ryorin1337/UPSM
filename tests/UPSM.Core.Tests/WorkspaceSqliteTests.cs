@@ -344,6 +344,43 @@ public sealed class WorkspaceSqliteTests : IDisposable
         Assert.True(new WorkspaceService(_db).GetAutoCheckUpdates());
     }
 
+    [Fact]
+    public void DiscardPendingChanges_RevertsRecordsUnlocksAndProfileToBase()
+    {
+        var ws = new WorkspaceService(_db);
+        ws.LoadCloudPackageIntoWorkspace(BuildSampleCloudSave(), "TapTap 云端", "acct1", saveSnapshot: false);
+
+        ws.UpdateRecord("DesultorySignals.technoplanet", "IN", 1_000_000, 100.0f, 1);
+        ws.ClearRecord("Rrharil.TeamGrimoire", "IN");
+        Assert.True(ws.SetUnlock("single", "Spasmodic.姜米條.0", 1, out _));
+
+        var user = ws.GetCurrentUserProfile();
+        user.SelfIntro = "Modified bio";
+        ws.UpdateUserProfile(user);
+
+        var settings = ws.GetCurrentSettings();
+        settings.DeviceName = "ModifiedDevice";
+        ws.UpdateSettings(settings);
+
+        var gp = ws.GetCurrentGameProgress()!;
+        gp.ChallengeModeRank = 555;
+        ws.UpdateGameProgress(gp);
+
+        Assert.NotEmpty(ws.GetPendingChanges());
+
+        int discarded = ws.DiscardPendingChanges();
+        Assert.True(discarded >= 6);
+        Assert.Empty(ws.GetPendingChanges());
+
+        var recs = ws.GetCurrentRecords();
+        Assert.False(recs.ContainsKey("DesultorySignals.technoplanet"));
+        Assert.Equal(980_000, recs["Rrharil.TeamGrimoire"]["IN"].Score);
+        Assert.DoesNotContain(ws.GetUnlockItems("single"), u => u.KeyName == "Spasmodic.姜米條.0" && u.IsUnlocked);
+        Assert.Equal(string.Empty, ws.GetCurrentUserProfile().SelfIntro);
+        Assert.Equal("Phigros", ws.GetCurrentSettings().DeviceName);
+        Assert.Equal(552, ws.GetCurrentGameProgress()!.ChallengeModeRank);
+    }
+
     private static CloudSavePackage BuildSampleCloudSave()
     {
         var records = new Dictionary<string, Dictionary<string, ChartScoreRecord>>

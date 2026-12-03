@@ -24,7 +24,7 @@ public sealed class AppSession
         get
         {
             var raw = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
-            return raw is null ? new Version(2, 0, 1, 0) : AppUpdateService.NormalizeVersion(raw);
+            return raw is null ? new Version(2, 0, 2, 0) : AppUpdateService.NormalizeVersion(raw);
         }
     }
 
@@ -250,6 +250,16 @@ public sealed class AppSession
     }
 
     public void NotifyDataMutated() => RefreshLocalState();
+
+    public int DiscardPendingChanges()
+    {
+        int count = Workspace.DiscardPendingChanges();
+        RefreshLocalState();
+        if (count > 0)
+            ShowToast($"已撤销 {count} 项未同步更改");
+        return count;
+    }
+
     public void ShowToast(string message, bool isError = false) => ToastRequested?.Invoke(message, isError);
     public void OpenImportWizard(string? droppedApkPath = null) => ImportWizardRequested?.Invoke(droppedApkPath);
     public void OpenLogin() => LoginRequested?.Invoke();
