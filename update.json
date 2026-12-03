@@ -1,0 +1,9 @@
+{
+  "version": "2.0.1",
+  "tag": "v2.0.1",
+  "publishedAt": "2026-12-03T06:55:00Z",
+  "releaseUrl": "https://github.com/Ryorin1337/UPSM/releases/tag/v2.0.1",
+  "downloadUrl": "https://github.com/Ryorin1337/UPSM/releases/download/v2.0.1/UPSM-v2.0.1-win-x64.zip",
+  "sha256": "93bc70e8835175f7f318c513876eb326124be17d4469965408d2d3642c66453c",
+  "notes": "1. 修复个人主页更换头像与背景时显示未解锁项的问题，严格区分已解锁头像与已解锁曲绘。\n2. 新增启动自动检查更新、手动检查更新与一键下载更新功能（更新源为仓库根目录 update.json）。"
+}

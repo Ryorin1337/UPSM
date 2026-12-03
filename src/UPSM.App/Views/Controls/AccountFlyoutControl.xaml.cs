@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using UPSM.App.Services;
 using UPSM.App.Views.Dialogs;
 using UPSM.Core.Analytics;
 using UPSM.Core.Data;
@@ -86,6 +87,8 @@ public sealed partial class AccountFlyoutControl : UserControl
             }
 
             CatalogButton.Content = catalog.HasCatalog ? $"更新曲库 · {catalog.TotalSongs} 首" : "导入曲库（必需）";
+            VersionText.Text = $"当前版本 {AppSession.CurrentVersionDisplay}";
+            AutoUpdateToggle.IsOn = ws.GetAutoCheckUpdates();
 
             // Game settings
             DeviceNameBox.Text = settings.DeviceName;
@@ -525,6 +528,53 @@ public sealed partial class AccountFlyoutControl : UserControl
         if (await confirm.ShowAsync() == ContentDialogResult.Primary)
         {
             App.Session.Logout();
+        }
+    }
+
+    private void AutoUpdateToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        App.Session.Workspace.SetAutoCheckUpdates(AutoUpdateToggle.IsOn);
+    }
+
+    private async void CheckUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_dialogOpen || App.MainWindowInstance is null) return;
+        CheckUpdateButton.IsEnabled = false;
+        CheckUpdateButton.Content = "检查中…";
+        try
+        {
+            var result = await App.Session.Updater.CheckForUpdateAsync(AppSession.CurrentAppVersion);
+            if (result.HasUpdate)
+            {
+                RequestCloseFlyout?.Invoke();
+                _dialogOpen = true;
+                try
+                {
+                    var dlg = new UpdateDialog(result)
+                    {
+                        XamlRoot = App.MainWindowInstance.Content.XamlRoot,
+                    };
+                    await dlg.ShowAsync();
+                }
+                finally
+                {
+                    _dialogOpen = false;
+                }
+            }
+            else
+            {
+                App.Session.ShowToast($"当前已是最新版本 ({AppSession.CurrentVersionDisplay})");
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Session.ShowToast($"检查更新失败：{ex.Message}", isError: true);
+        }
+        finally
+        {
+            CheckUpdateButton.IsEnabled = true;
+            CheckUpdateButton.Content = "检查更新";
         }
     }
 }

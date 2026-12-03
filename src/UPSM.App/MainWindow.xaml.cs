@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using UPSM.App.Services;
 using UPSM.App.Views;
 using UPSM.App.Views.Dialogs;
 using UPSM.Core.Analytics;
@@ -123,7 +124,49 @@ public sealed partial class MainWindow : Window
             UpdateChrome();
             await App.Session.InitializeStartupAsync();
             EnforceMandatoryGates();
+            _ = CheckForUpdatesOnStartupAsync();
         };
+    }
+
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+        try
+        {
+            if (!App.Session.Workspace.GetAutoCheckUpdates()) return;
+            await Task.Delay(2000);
+
+            if (ImportOverlay.Visibility == Visibility.Visible ||
+                LoginOverlayControl.Visibility == Visibility.Visible ||
+                _dialogOpen)
+            {
+                return;
+            }
+
+            var result = await App.Session.Updater.CheckForUpdateAsync(AppSession.CurrentAppVersion);
+            if (!result.HasUpdate) return;
+
+            if (ImportOverlay.Visibility == Visibility.Visible ||
+                LoginOverlayControl.Visibility == Visibility.Visible ||
+                _dialogOpen)
+            {
+                return;
+            }
+
+            _dialogOpen = true;
+            try
+            {
+                var dlg = new UpdateDialog(result) { XamlRoot = RootGrid.XamlRoot };
+                await dlg.ShowAsync();
+            }
+            finally
+            {
+                _dialogOpen = false;
+            }
+        }
+        catch
+        {
+            // Silent on startup when offline or manifest unavailable
+        }
     }
 
     private void ConfigureInitialWindowSizeAndCenter()

@@ -287,6 +287,63 @@ public sealed class WorkspaceSqliteTests : IDisposable
             UPSM.Core.Apk.PhigrosApkImporter.ResolveSongIdFromAssetPath("Assets/Tracks/WhatdoyouwantmorethanaHappyending.Apo11oHALOprogramft安月名莉子大瀬良あい.0/Illustration_IN.jpg", aliases));
     }
 
+    [Fact]
+    public void UnlockedMediaQueries_ReturnOnlyUnlockedItemsInMatchingCategory()
+    {
+        using (var conn = _db.OpenConnection())
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText = """
+                INSERT INTO catalog_avatars(name, has_image) VALUES ('AvatarUnlocked', 1), ('AvatarLocked', 1);
+                INSERT INTO catalog_songs(song_id, raw_songs_id, title, artist, illustrator, has_cover)
+                VALUES
+                    ('Glaciaxion.SunsetRay', 'Glaciaxion.SunsetRay.0', 'Glaciaxion', 'Sunset Ray', '', 1),
+                    ('Chronostasis.BlackY', 'Chronostasis.BlackY.0', 'Chronostasis', 'BlackY', '', 1);
+                INSERT INTO catalog_unlocks(category, key_name, display_name, max_count)
+                VALUES
+                    ('illustration', 'Glaciaxion.SunsetRay.0', 'Glaciaxion.SunsetRay.0', 1),
+                    ('illustration', 'Chronostasis.BlackY.0', 'Chronostasis.BlackY.0', 1),
+                    ('avatar', 'AvatarUnlocked', 'AvatarUnlocked', 1),
+                    ('avatar', 'AvatarLocked', 'AvatarLocked', 1);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+
+        var ws = new WorkspaceService(_db);
+        ws.LoadCloudPackageIntoWorkspace(BuildSampleCloudSave(), "TapTap 云端", "acct1", saveSnapshot: false);
+
+        // Unlock only AvatarUnlocked (not AvatarLocked), and only Glaciaxion illustration (not Chronostasis)
+        Assert.True(ws.SetUnlock("avatar", "AvatarUnlocked", 1, out _));
+        Assert.True(ws.SetUnlock("illustration", "Glaciaxion.SunsetRay.0", 1, out _));
+        Assert.True(ws.SetUnlock("single", "Chronostasis.BlackY.0", 1, out _));
+
+        var avatars = ws.GetUnlockedAvatarNames();
+        Assert.Contains("AvatarUnlocked", avatars, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("AvatarLocked", avatars, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Glaciaxion.SunsetRay.0", avatars, StringComparer.OrdinalIgnoreCase);
+
+        var illustrations = ws.GetUnlockedIllustrationEntries();
+        Assert.Contains(illustrations, i =>
+            i.Key == "Glaciaxion.SunsetRay.0" &&
+            i.DisplayName == "Glaciaxion" &&
+            i.CoverMediaKey == "Glaciaxion.SunsetRay");
+        Assert.DoesNotContain(illustrations, i => i.Key == "Chronostasis.BlackY.0");
+        Assert.DoesNotContain(illustrations, i => i.Key == "AvatarUnlocked");
+    }
+
+    [Fact]
+    public void AutoCheckUpdatesSetting_DefaultsTrueAndPersists()
+    {
+        var ws = new WorkspaceService(_db);
+        Assert.True(ws.GetAutoCheckUpdates());
+
+        ws.SetAutoCheckUpdates(false);
+        Assert.False(new WorkspaceService(_db).GetAutoCheckUpdates());
+
+        ws.SetAutoCheckUpdates(true);
+        Assert.True(new WorkspaceService(_db).GetAutoCheckUpdates());
+    }
+
     private static CloudSavePackage BuildSampleCloudSave()
     {
         var records = new Dictionary<string, Dictionary<string, ChartScoreRecord>>

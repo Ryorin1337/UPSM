@@ -17,6 +17,19 @@ public sealed class AppSession
     public LeanCloudClient LeanCloud { get; }
     public PhigrosApkImporter ApkImporter { get; }
     public MediaCacheService MediaCache { get; }
+    public AppUpdateService Updater { get; } = new();
+
+    public static Version CurrentAppVersion
+    {
+        get
+        {
+            var raw = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
+            return raw is null ? new Version(2, 0, 1, 0) : AppUpdateService.NormalizeVersion(raw);
+        }
+    }
+
+    public static string CurrentVersionDisplay =>
+        $"v{CurrentAppVersion.Major}.{CurrentAppVersion.Minor}.{Math.Max(0, CurrentAppVersion.Build)}";
 
     public AccountRecord? CurrentAccount { get; private set; }
     public IReadOnlyList<RemoteGameSave> RemoteSaves { get; private set; } = Array.Empty<RemoteGameSave>();

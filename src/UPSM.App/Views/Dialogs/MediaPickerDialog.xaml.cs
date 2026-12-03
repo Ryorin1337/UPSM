@@ -64,8 +64,8 @@ public sealed partial class MediaPickerDialog : ContentDialog
             Title = "更换头像";
             AvatarGrid.Visibility = Visibility.Visible;
 
-            var names = ws.GetCatalogAvatarNames();
-            if (!string.IsNullOrEmpty(currentKey) && !names.Contains(currentKey, StringComparer.Ordinal))
+            var names = ws.GetUnlockedAvatarNames();
+            if (!string.IsNullOrEmpty(currentKey) && !names.Contains(currentKey, StringComparer.OrdinalIgnoreCase))
                 names.Insert(0, currentKey);
 
             _allItems = names.Select(n => new PickerItemVm
@@ -82,9 +82,12 @@ public sealed partial class MediaPickerDialog : ContentDialog
             Title = "更换名片背景";
             BackgroundGrid.Visibility = Visibility.Visible;
 
-            var entries = ws.GetCatalogIllustrationEntries();
-            if (!string.IsNullOrEmpty(currentKey) && !entries.Any(e => string.Equals(e.Key, currentKey, StringComparison.Ordinal)))
-                entries.Insert(0, (currentKey, currentKey, currentKey));
+            var entries = ws.GetUnlockedIllustrationEntries();
+            if (!string.IsNullOrEmpty(currentKey) &&
+                !entries.Any(e => string.Equals(e.Key, currentKey, StringComparison.OrdinalIgnoreCase)))
+            {
+                entries.Insert(0, ws.ResolveIllustrationEntry(currentKey));
+            }
 
             _allItems = entries.Select(e => new PickerItemVm
             {
@@ -122,7 +125,22 @@ public sealed partial class MediaPickerDialog : ContentDialog
                 i.Key.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
 
         ActiveGrid.ItemsSource = filtered;
-        EmptyText.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (_allItems.Count == 0)
+        {
+            EmptyText.Text = _mode == MediaPickerMode.Avatar
+                ? "暂无已解锁的头像，可前往「解锁」页面解锁"
+                : "暂无已解锁的曲绘，可前往「解锁」页面解锁";
+            EmptyText.Visibility = Visibility.Visible;
+        }
+        else if (filtered.Count == 0)
+        {
+            EmptyText.Text = "没有匹配的项";
+            EmptyText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            EmptyText.Visibility = Visibility.Collapsed;
+        }
 
         string? targetKey = preferredKey ?? (ActiveGrid.SelectedItem as PickerItemVm)?.Key;
         if (!string.IsNullOrEmpty(targetKey))
@@ -140,13 +158,23 @@ public sealed partial class MediaPickerDialog : ContentDialog
 
     private async Task LoadThumbnailsAsync(CancellationToken ct)
     {
-        string kind = _mode == MediaPickerMode.Avatar ? "avatar" : "cover_full";
         foreach (var item in _allItems)
         {
             if (ct.IsCancellationRequested) return;
-            var img = await App.Session.MediaCache.GetImageAsync(item.MediaKey, kind);
-            if (img is null && _mode == MediaPickerMode.Background)
-                img = await App.Session.MediaCache.GetImageAsync(item.Key, "cover_thumb");
+
+            Microsoft.UI.Xaml.Media.Imaging.BitmapImage? img;
+            if (_mode == MediaPickerMode.Avatar)
+            {
+                img = await App.Session.MediaCache.GetImageAsync(item.MediaKey, "avatar");
+            }
+            else
+            {
+                img = await App.Session.MediaCache.GetImageAsync(item.MediaKey, "cover_full")
+                   ?? await App.Session.MediaCache.GetImageAsync(item.MediaKey, "cover_thumb")
+                   ?? await App.Session.MediaCache.GetImageAsync(item.Key, "cover_full")
+                   ?? await App.Session.MediaCache.GetImageAsync(item.Key, "cover_thumb");
+            }
+
             if (ct.IsCancellationRequested) return;
             if (img is not null) item.Thumbnail = img;
         }

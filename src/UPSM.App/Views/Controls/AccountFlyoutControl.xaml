@@ -294,6 +294,45 @@
                 </StackPanel>
             </Expander>
 
+            <!-- App Updates -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="12">
+                <StackPanel Spacing="10">
+                    <Grid ColumnSpacing="10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="应用更新" FontWeight="SemiBold" />
+                            <TextBlock x:Name="VersionText"
+                                       Text="当前版本 v2.0.1"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                x:Name="CheckUpdateButton"
+                                Content="检查更新"
+                                Click="CheckUpdateButton_Click" />
+                    </Grid>
+                    <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="启动时自动检查更新"
+                                   FontSize="13"
+                                   VerticalAlignment="Center" />
+                        <ToggleSwitch Grid.Column="1"
+                                      x:Name="AutoUpdateToggle"
+                                      OnContent=""
+                                      OffContent=""
+                                      MinWidth="0"
+                                      Toggled="AutoUpdateToggle_Toggled" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
             <!-- Logout / Login -->
             <Button x:Name="AuthButton"
                     HorizontalAlignment="Stretch"

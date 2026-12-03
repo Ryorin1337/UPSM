@@ -343,6 +343,42 @@ public sealed class WorkspaceService
         return list;
     }
 
+    public List<string> GetUnlockedAvatarNames()
+    {
+        var result = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using var conn = _db.OpenConnection();
+
+        var canonical = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        using (var catCmd = conn.CreateCommand())
+        {
+            catCmd.CommandText = "SELECT name FROM catalog_avatars";
+            using var cr = catCmd.ExecuteReader();
+            while (cr.Read())
+            {
+                string name = cr.GetString(0);
+                canonical.TryAdd(name, name);
+            }
+        }
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT key_name
+            FROM working_unlocks
+            WHERE category = 'avatar' AND count > 0
+            ORDER BY key_name COLLATE NOCASE
+            """;
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            string rawKey = r.GetString(0);
+            string resolved = canonical.TryGetValue(rawKey, out string? catName) ? catName : rawKey;
+            if (seen.Add(resolved))
+                result.Add(resolved);
+        }
+        return result;
+    }
+
     public List<string> GetCatalogIllustrationKeys()
     {
         var list = new List<string>();
@@ -354,33 +390,84 @@ public sealed class WorkspaceService
         return list;
     }
 
+    public (string Key, string DisplayName, string CoverMediaKey) ResolveIllustrationEntry(string key)
+    {
+        var songs = GetCatalogSongs();
+        return ResolveIllustrationEntryCore(key, songs);
+    }
+
     public List<(string Key, string DisplayName, string CoverMediaKey)> GetCatalogIllustrationEntries()
     {
-        var list = new List<(string Key, string DisplayName, string CoverMediaKey)>();
         var songs = GetCatalogSongs();
-        var byTitle = new Dictionary<string, CatalogSongInfo>(StringComparer.OrdinalIgnoreCase);
-        var byRawId = new Dictionary<string, CatalogSongInfo>(StringComparer.OrdinalIgnoreCase);
-        var byBareId = new Dictionary<string, CatalogSongInfo>(StringComparer.OrdinalIgnoreCase);
-        foreach (var s in songs.Values)
-        {
-            byTitle.TryAdd(s.Title, s);
-            byRawId.TryAdd(s.RawSongsId, s);
-            byBareId.TryAdd(s.SongId, s);
-        }
-
+        var lookup = BuildSongLookup(songs);
+        var list = new List<(string Key, string DisplayName, string CoverMediaKey)>();
         foreach (string key in GetCatalogIllustrationKeys())
         {
-            string bare = key.EndsWith(".0", StringComparison.Ordinal) ? key[..^2] : key;
-            if (byRawId.TryGetValue(key, out var m) || byBareId.TryGetValue(bare, out m) || byTitle.TryGetValue(key, out m))
-            {
-                list.Add((key, m.Title, m.SongId));
-            }
-            else
-            {
-                list.Add((key, key, bare));
-            }
+            list.Add(ResolveIllustrationEntryWithLookup(key, lookup));
         }
         return list;
+    }
+
+    public List<(string Key, string DisplayName, string CoverMediaKey)> GetUnlockedIllustrationEntries()
+    {
+        var songs = GetCatalogSongs();
+        var lookup = BuildSongLookup(songs);
+        var list = new List<(string Key, string DisplayName, string CoverMediaKey)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        using var conn = _db.OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            SELECT key_name
+            FROM working_unlocks
+            WHERE category = 'illustration' AND count > 0
+            ORDER BY key_name COLLATE NOCASE
+            """;
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            string key = r.GetString(0);
+            if (!seen.Add(key)) continue;
+            list.Add(ResolveIllustrationEntryWithLookup(key, lookup));
+        }
+        return list;
+    }
+
+    private sealed record SongLookupMaps(
+        Dictionary<string, CatalogSongInfo> ByRawId,
+        Dictionary<string, CatalogSongInfo> ByBareId,
+        Dictionary<string, CatalogSongInfo> ByTitle);
+
+    private static SongLookupMaps BuildSongLookup(Dictionary<string, CatalogSongInfo> songs)
+    {
+        var byRawId = new Dictionary<string, CatalogSongInfo>(StringComparer.OrdinalIgnoreCase);
+        var byBareId = new Dictionary<string, CatalogSongInfo>(StringComparer.OrdinalIgnoreCase);
+        var byTitle = new Dictionary<string, CatalogSongInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in songs.Values)
+        {
+            byRawId.TryAdd(s.RawSongsId, s);
+            byBareId.TryAdd(s.SongId, s);
+            byTitle.TryAdd(s.Title, s);
+        }
+        return new SongLookupMaps(byRawId, byBareId, byTitle);
+    }
+
+    private static (string Key, string DisplayName, string CoverMediaKey) ResolveIllustrationEntryCore(
+        string key, Dictionary<string, CatalogSongInfo> songs) =>
+        ResolveIllustrationEntryWithLookup(key, BuildSongLookup(songs));
+
+    private static (string Key, string DisplayName, string CoverMediaKey) ResolveIllustrationEntryWithLookup(
+        string key, SongLookupMaps lookup)
+    {
+        string bare = key.EndsWith(".0", StringComparison.Ordinal) ? key[..^2] : key;
+        if (lookup.ByRawId.TryGetValue(key, out var m) ||
+            lookup.ByBareId.TryGetValue(bare, out m) ||
+            lookup.ByTitle.TryGetValue(key, out m) ||
+            lookup.ByTitle.TryGetValue(bare, out m))
+        {
+            return (key, m.Title, m.SongId);
+        }
+        return (key, key, bare);
     }
 
     public MediaBlob? GetMediaBlob(string mediaKey, string kind)
@@ -1631,6 +1718,27 @@ public sealed class WorkspaceService
         cmd.Transaction = tx;
         cmd.CommandText = "UPDATE working_state SET updated_at = @now WHERE id = 1";
         cmd.Parameters.AddWithValue("@now", DateTime.UtcNow.ToString("O"));
+        cmd.ExecuteNonQuery();
+    }
+
+    public bool GetAutoCheckUpdates()
+    {
+        using var conn = _db.OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT value FROM app_meta WHERE key = 'auto_check_updates'";
+        var val = cmd.ExecuteScalar() as string;
+        return val is null || val != "0";
+    }
+
+    public void SetAutoCheckUpdates(bool enabled)
+    {
+        using var conn = _db.OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            INSERT INTO app_meta(key, value) VALUES('auto_check_updates', @v)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+            """;
+        cmd.Parameters.AddWithValue("@v", enabled ? "1" : "0");
         cmd.ExecuteNonQuery();
     }
 
